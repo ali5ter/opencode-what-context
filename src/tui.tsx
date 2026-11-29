@@ -233,9 +233,10 @@ function errorText(err: unknown): string {
 }
 
 /**
- * The gauge color at a context-window fill: teal, then purple, then warning,
- * then error past the window. Shared by the panel's gauges and the footer
- * indicator.
+ * The gauge color at a context-window fill: the accent hue, then the
+ * interactive hue at its next step, then warning, then error past the window.
+ * The fill itself reads through the block glyphs, so the color is seasoning.
+ * Shared by the panel's gauges and the footer indicator.
  *
  * @param f - The fill ratio, unbounded above 1.
  * @param theme - The resolved theme.
