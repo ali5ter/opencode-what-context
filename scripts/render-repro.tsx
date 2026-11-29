@@ -18,27 +18,28 @@ import type { ResolvedTheme } from "@opencode/theme/tui"
 import { contextDetail } from "../src/context"
 import type { CallView } from "../src/types"
 
-// The built-in default theme, dark mode (same stand-in as context-preview).
+// The built-in default theme (the new design, "opencode"), dark mode (same
+// stand-in as context-preview; note `accent` and `interactive` are one scale).
 const theme = {
   hue: {
-    accent: { 400: RGBA.fromInts(0x73, 0x57, 0xa2) },
-    interactive: { 400: RGBA.fromInts(0xb6, 0x7c, 0x56) },
-    neutral: { 400: RGBA.fromInts(0x80, 0x80, 0x80) },
+    accent: { 400: RGBA.fromInts(0x76, 0x99, 0xfe) },
+    interactive: { 400: RGBA.fromInts(0x76, 0x99, 0xfe) },
+    neutral: { 400: RGBA.fromInts(0x44, 0x44, 0x44) },
   },
   categorical: [
-    { 400: RGBA.fromInts(0x3c, 0x70, 0xb8) },
-    { 400: RGBA.fromInts(0x73, 0x57, 0xa2) },
-    { 400: RGBA.fromInts(0x53, 0x9c, 0x61) },
-    { 400: RGBA.fromInts(0xb6, 0x7c, 0x56) },
-    { 400: RGBA.fromInts(0xa7, 0x49, 0x52) },
+    { 400: RGBA.fromInts(0x76, 0x99, 0xfe) },
+    { 400: RGBA.fromInts(0xa3, 0x83, 0xe2) },
+    { 400: RGBA.fromInts(0x9e, 0xe7, 0x7a) },
+    { 400: RGBA.fromInts(0xec, 0xb0, 0x81) },
+    { 400: RGBA.fromInts(0xef, 0x6c, 0x6c) },
   ],
   text: {
-    base: RGBA.fromInts(0xee, 0xee, 0xee),
+    base: RGBA.fromInts(0xff, 0xff, 0xff),
     muted: RGBA.fromInts(0x80, 0x80, 0x80),
     faint: RGBA.fromInts(0x80, 0x80, 0x80),
     feedback: {
-      error: { base: RGBA.fromInts(0xe0, 0x6c, 0x75), muted: RGBA.fromInts(0xa7, 0x49, 0x52) },
-      warning: { base: RGBA.fromInts(0xf5, 0xa7, 0x42), muted: RGBA.fromInts(0xb6, 0x7c, 0x56) },
+      error: { base: RGBA.fromInts(0xef, 0x6c, 0x6c), muted: RGBA.fromInts(0x90, 0x49, 0x4a) },
+      warning: { base: RGBA.fromInts(0xf5, 0xa7, 0x42), muted: RGBA.fromInts(0x89, 0x6b, 0x50) },
     },
   },
 } as unknown as ResolvedTheme

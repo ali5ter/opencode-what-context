@@ -51,7 +51,8 @@ export const LEADER_MIN = 1
  * renders them through the system fallback, and their *shapes* (a filled
  * mark, an open square, a saltire square) are the channel that separates the
  * categories on any theme. Every used category shares the one filled glyph;
- * the house hues carry the category.
+ * the house hues carry the category — `usedSliceHues` keeps the four
+ * distinct on any theme.
  */
 export const GL_FILLED = "⛁" // U+26C1, the filled cells of every used category
 export const GL_FREE = "⛶" // U+26F6, free space
@@ -85,36 +86,87 @@ function colourDistanceSq(a: RGBA, b: RGBA): number {
 }
 
 /**
- * The decoration color of one used slice. The three content categories keep the
- * house hues (accent for system, interactive for messages, neutral for tools).
- * Scaffolding is the one the house palette gives no hue of its own: it is wire
- * overhead, not content, so it takes a categorical colour — but not just any.
- * The neutral scale is tightly compressed around its base step, so a "dimmer
- * grey" would not separate from the tools on the default theme; instead the
- * scaffolding picks the categorical hue *furthest* from the three house hues,
- * which keeps it distinct from system, messages, and tools on any theme. Free
- * and buffer keep their own colours and glyph shapes.
- *
- * @param name - The slice identity.
- * @param theme - The resolved theme.
- * @returns The slice's color.
+ * How far two foregrounds may differ per channel (0–255) and still read as
+ * the same on a terminal. The built-in default theme points both `accent` and
+ * `interactive` at one scale, so the two resolve to one color and the house
+ * hues stop carrying the categories: at or below this the panel disambiguates
+ * instead of trusting them.
  */
-export function sliceHue(name: SliceName, theme: ResolvedTheme): RGBA {
-  if (name === "system") return theme.hue.accent[400]
-  if (name === "messages") return theme.hue.interactive[400]
-  if (name === "tools") return theme.hue.neutral[400]
-  const house = [theme.hue.accent[400], theme.hue.interactive[400], theme.hue.neutral[400]]
+const COLOUR_TOLERANCE = 16
+
+/**
+ * Whether two foregrounds read as the same on a terminal: every channel
+ * within COLOUR_TOLERANCE.
+ *
+ * @param a - The first color.
+ * @param b - The second color.
+ * @returns True when the two would print indistinguishably.
+ */
+function sameColour(a: RGBA, b: RGBA): boolean {
+  const [ar, ag, ab] = channels(a)
+  const [br, bg, bb] = channels(b)
+  return Math.max(Math.abs(ar - br), Math.abs(ag - bg), Math.abs(ab - bb)) <= COLOUR_TOLERANCE
+}
+
+/**
+ * The categorical color furthest from every color in `avoid` (maximising the
+ * minimum squared distance): the escape a slice takes when the house palette
+ * gives it no hue of its own, or one another slice already claims, so it stays
+ * distinct from every other used slice on any theme.
+ *
+ * @param avoid - The colors the candidate must not resemble.
+ * @param theme - The resolved theme.
+ * @returns The categorical color with the largest margin over `avoid`.
+ */
+function furthestCategorical(avoid: RGBA[], theme: ResolvedTheme): RGBA {
   let best = theme.text.muted
   let bestDistance = -1
   for (const scale of theme.categorical) {
     const candidate = scale[400]
-    const distance = Math.min(...house.map((h) => colourDistanceSq(candidate, h)))
+    const distance = Math.min(...avoid.map((h) => colourDistanceSq(candidate, h)))
     if (distance > bestDistance) {
       best = candidate
       bestDistance = distance
     }
   }
   return best
+}
+
+/**
+ * The decoration colors of the four used slices, resolved so that no two read
+ * as the same on the active theme.
+ *
+ * The three content slices keep the house hues (accent for system, interactive
+ * for messages, neutral for tools) and are locked in that order — system first,
+ * the accent being the theme's own emphasis hue. A slice whose hue reads the
+ * same as one already locked — the built-in default theme points both `accent`
+ * and `interactive` at one scale — takes the categorical color furthest from
+ * the colors locked before it. Scaffolding is the one the house palette gives
+ * no hue of its own: it is wire overhead, not content, so it always takes the
+ * categorical color furthest from the three locked, which keeps it distinct
+ * from system, messages, and tools on any theme. Free and buffer are resolved
+ * by the caller and keep their own colors and glyph shapes.
+ *
+ * @param theme - The resolved theme.
+ * @returns A color for every used slice.
+ */
+export function usedSliceHues(theme: ResolvedTheme): Record<SliceName, RGBA> {
+  const house: Record<Exclude<SliceName, "scaffolding">, RGBA> = {
+    system: theme.hue.accent[400],
+    messages: theme.hue.interactive[400],
+    tools: theme.hue.neutral[400],
+  }
+  const colors: Record<SliceName, RGBA> = { ...house, scaffolding: theme.text.muted }
+  const locked: RGBA[] = []
+  for (const name of ["system", "messages", "tools"] as const) {
+    const color = locked.some((c) => sameColour(c, house[name]))
+      ? furthestCategorical(locked, theme)
+      : house[name]
+    colors[name] = color
+    locked.push(color)
+  }
+  colors.scaffolding = furthestCategorical(locked, theme)
+  return colors
 }
 
 /**
@@ -490,10 +542,7 @@ export function contextDetail(
   const cols = Math.max(1, Math.floor((inner + 1) / 2))
   const total = cols * GRID_ROWS
   const hue = {
-    system: sliceHue("system", theme),
-    messages: sliceHue("messages", theme),
-    tools: sliceHue("tools", theme),
-    scaffolding: sliceHue("scaffolding", theme),
+    ...usedSliceHues(theme),
     free: theme.text.faint,
     buffer: theme.text.feedback.warning.base,
     unclassified: theme.text.muted,

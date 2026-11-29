@@ -23,32 +23,35 @@ import type { CallView, CompositionShape } from "../src/types"
 
 // --- a dark terminal theme (the tokens the model reads) -------------------
 
-// The built-in default theme, dark mode, as resolved from the opencode binary:
-// accent = purple, interactive = orange, neutral = gray. Note that in this
-// theme text.muted *is* hue.neutral.400 — the same token the tools slice uses
-// — and text.faint defaults back to muted, so muted and faint resolve to one
-// gray. The categorical palette is the theme's set of distinct hues; the
-// scaffolding slice picks the one furthest from the house hues (here: blue).
+// The built-in default theme (the new design, "opencode"), dark mode, as
+// resolved from the opencode binary. In this theme `accent` and `interactive`
+// point at the *same* scale (blue), so both resolve to one color — the
+// collision `usedSliceHues` must disambiguate — and `neutral` is gray. Note
+// that text.muted *is* hue.neutral.300 (the tools slice uses neutral.400) and
+// text.faint defaults back to muted, so muted and faint resolve to one gray.
+// The categorical palette is the theme's set of distinct hues; a collided
+// slice and the scaffolding slice each take the one furthest from the colors
+// already claimed (here: red, then green).
 const theme = {
   hue: {
-    accent: { 400: RGBA.fromInts(0x73, 0x57, 0xa2) }, // purple
-    interactive: { 400: RGBA.fromInts(0xb6, 0x7c, 0x56) }, // orange
-    neutral: { 400: RGBA.fromInts(0x80, 0x80, 0x80) }, // gray
+    accent: { 400: RGBA.fromInts(0x76, 0x99, 0xfe) }, // blue — one scale...
+    interactive: { 400: RGBA.fromInts(0x76, 0x99, 0xfe) }, // ...shared with accent
+    neutral: { 400: RGBA.fromInts(0x44, 0x44, 0x44) }, // gray
   },
   categorical: [
-    { 400: RGBA.fromInts(0x3c, 0x70, 0xb8) }, // blue
-    { 400: RGBA.fromInts(0x73, 0x57, 0xa2) }, // purple
-    { 400: RGBA.fromInts(0x53, 0x9c, 0x61) }, // green
-    { 400: RGBA.fromInts(0xb6, 0x7c, 0x56) }, // orange
-    { 400: RGBA.fromInts(0xa7, 0x49, 0x52) }, // red
+    { 400: RGBA.fromInts(0x76, 0x99, 0xfe) }, // blue
+    { 400: RGBA.fromInts(0xa3, 0x83, 0xe2) }, // purple
+    { 400: RGBA.fromInts(0x9e, 0xe7, 0x7a) }, // green
+    { 400: RGBA.fromInts(0xec, 0xb0, 0x81) }, // orange
+    { 400: RGBA.fromInts(0xef, 0x6c, 0x6c) }, // red
   ],
   text: {
-    base: RGBA.fromInts(0xee, 0xee, 0xee), // neutral.200
-    muted: RGBA.fromInts(0x80, 0x80, 0x80), // neutral.400
+    base: RGBA.fromInts(0xff, 0xff, 0xff), // neutral.100
+    muted: RGBA.fromInts(0x80, 0x80, 0x80), // neutral.300
     faint: RGBA.fromInts(0x80, 0x80, 0x80), // defaults to muted
     feedback: {
-      error: { base: RGBA.fromInts(0xe0, 0x6c, 0x75), muted: RGBA.fromInts(0xa7, 0x49, 0x52) }, // red.200 / red.400
-      warning: { base: RGBA.fromInts(0xf5, 0xa7, 0x42), muted: RGBA.fromInts(0xb6, 0x7c, 0x56) }, // #f5a742 / orange.400
+      error: { base: RGBA.fromInts(0xef, 0x6c, 0x6c), muted: RGBA.fromInts(0x90, 0x49, 0x4a) }, // red.400 / red.500
+      warning: { base: RGBA.fromInts(0xf5, 0xa7, 0x42), muted: RGBA.fromInts(0x89, 0x6b, 0x50) }, // #f5a742 / orange.500
     },
   },
 } as unknown as ResolvedTheme

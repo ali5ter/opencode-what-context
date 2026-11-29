@@ -19,7 +19,9 @@
  * theme — the luminance steps (text.base/muted/faint), glyph shape (the
  * filled/free/reserve window glyphs, markers), and bold — while the house
  * hues (accent for system, interactive for messages, neutral for tools)
- * remain decoration that reads better on colored terminals.
+ * remain decoration that reads better on colored terminals; the panel keeps
+ * the used slices distinct regardless (`usedSliceHues`), because the built-in
+ * default theme points both `accent` and `interactive` at one scale.
  *
  * Layout: three stacked btop-style boxes — each a rounded frame whose border
  * carries its label and, where the section has a headline figure, that figure
