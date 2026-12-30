@@ -5,8 +5,8 @@
  * Feeds the pure context-box model (`src/context.ts`) five sample records —
  * one per display state (happy, awaiting, orphan, error, title) — and prints
  * the box exactly as the TUI composes it: the window grid, the figure line,
- * the composition legend with the system breakdown, the response line, and
- * the unit footer, in truecolor.
+ * the composition legend with the system breakdown, and the response line,
+ * in truecolor.
  *
  * The sample data mirrors the design mock (`context-usage-v3.py`): a 200k
  * window, a 112k prompt (73% cache-read), a 20k auto-compact reserve.
@@ -186,7 +186,7 @@ function renderBox(label: string): void {
   const lines: string[] = []
   const push = (ansi: string) => lines.push(ansi)
 
-  push(paint(theme.text.base, "Usage:", false))
+  push(paint(theme.text.base, "Usage:", false) + paint(theme.text.faint, " (tokens)", false))
   for (const runs of d.rows) {
     push(
       runs
@@ -195,44 +195,46 @@ function renderBox(label: string): void {
     )
   }
   push(d.figure.map((s) => paint(spanColor(s, theme), s.text, s.bold === true)).join(""))
-  push("")
-  push(paint(theme.text.base, "Composition:", false))
-  if (d.legend.length === 0) {
-    push(paint(theme.text.muted, "no composition captured", false))
-  } else {
-    d.legend.forEach((row, i) => {
-      push(
-        paint(row.fg, row.glyph, false) +
-          ` ` +
-          paint(theme.text.muted, row.name, false) +
-          paint(theme.text.faint, row.leader, false) +
-          ` ` +
-          paint(theme.text.base, row.value.padStart(6), false) +
-          (row.pct !== null ? ` ` + paint(theme.text.muted, row.pct, false) : ""),
-      )
-      // Legend order: system, messages, tools, scaffolding, free, buffer. Only
-      // the first two have breakdowns, hung beneath their own row.
-      const subs = i === 0 ? d.subs.system : i === 1 ? d.subs.messages : []
-      for (const sub of subs) {
-        push(
-          paint(theme.text.faint, sub.tree, false) +
-            paint(theme.text.muted, sub.name, false) +
-            paint(theme.text.faint, sub.leader, false) +
-            ` ` +
-            paint(theme.text.base, sub.value.padStart(6), false) +
-            (sub.pct !== null ? ` ` + paint(theme.text.muted, sub.pct, false) : ""),
-        )
-      }
-    })
-  }
-  push("")
-  push(paint(theme.text.base, "Response:", false))
-  if (d.response !== null) {
-    push(d.response.map((s) => paint(spanColor(s, theme), s.text, s.bold === true)).join(""))
-  }
-  if (d.footer !== null) {
+  // Issue #1: the Composition and Response sections only render when there is a
+  // token figure to show. A call whose usage has not landed (the shape states)
+  // carries no token values, so a wall of placeholder columns would convey
+  // nothing — until the first response lands, the figure line is the whole story.
+  if (d.state !== "shape") {
     push("")
-    push(paint(theme.text.faint, d.footer, false))
+    push(paint(theme.text.base, "Composition:", false) + paint(theme.text.faint, " (tokens)", false))
+    if (d.legend.length === 0) {
+      push(paint(theme.text.muted, "no composition captured", false))
+    } else {
+      d.legend.forEach((row, i) => {
+        push(
+          paint(row.fg, row.glyph, false) +
+            ` ` +
+            paint(theme.text.muted, row.name, false) +
+            paint(theme.text.faint, row.leader, false) +
+            ` ` +
+            paint(theme.text.base, row.value, false) +
+            (row.pct !== null ? ` ` + paint(theme.text.muted, row.pct, false) : ""),
+        )
+        // Legend order: system, messages, tools, scaffolding, free, buffer. Only
+        // the first two have breakdowns, hung beneath their own row.
+        const subs = i === 0 ? d.subs.system : i === 1 ? d.subs.messages : []
+        for (const sub of subs) {
+          push(
+            paint(theme.text.faint, sub.tree, false) +
+              paint(theme.text.muted, sub.name, false) +
+              paint(theme.text.faint, sub.leader, false) +
+              ` ` +
+              paint(theme.text.base, sub.value, false) +
+              (sub.pct !== null ? ` ` + paint(theme.text.muted, sub.pct, false) : ""),
+          )
+        }
+      })
+    }
+    push("")
+    push(paint(theme.text.base, "Response:", false) + paint(theme.text.faint, " (tokens)", false))
+    if (d.response !== null) {
+      push(d.response.map((s) => paint(spanColor(s, theme), s.text, s.bold === true)).join(""))
+    }
   }
 
   // The box: rounded border, the model on the title, content padded to INNER.

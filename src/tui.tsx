@@ -565,6 +565,22 @@ function Panel(props: { context: Context; panel: PanelInput }) {
         enabled: active,
         run: () => selectDelta(-1),
       },
+      {
+        id: "what-context.select-right",
+        title: "Select next request",
+        group: "Context",
+        bind: "right",
+        enabled: active,
+        run: () => selectDelta(1),
+      },
+      {
+        id: "what-context.select-left",
+        title: "Select previous request",
+        group: "Context",
+        bind: "left",
+        enabled: active,
+        run: () => selectDelta(-1),
+      },
     ],
   }))
 
@@ -726,6 +742,7 @@ function Panel(props: { context: Context; panel: PanelInput }) {
                           used slices, then free space, then the reserve. */}
                       <text fg={theme.text.base} wrapMode="none" truncate selectable={false}>
                         {`Usage:`}
+                        <span style={{ fg: theme.text.faint }}>{` (tokens)`}</span>
                       </text>
                       <For each={d.rows}>
                         {(runs) => (
@@ -745,75 +762,77 @@ function Panel(props: { context: Context; panel: PanelInput }) {
                           <span style={{ fg: spanFg(span), bold: span.bold === true }}>{span.text}</span>
                         ))}
                       </text>
-                      {/* A breathing line between the usage and the legend. */}
-                      <box height={1} flexShrink={0} />
-                      {/* Composition: the dot-leader legend, one row per window
-                          category; the system row grows the source breakdown
-                          beneath it, the messages row the part-type breakdown
-                          (tree connectors, a `more` row for a hidden tail).
-                          Non-primary calls carry no composition at all. */}
-                      <text fg={theme.text.base} wrapMode="none" truncate selectable={false}>
-                        {`Composition:`}
-                      </text>
-                      {d.legend.length === 0 ? (
-                        <text fg={theme.text.muted} wrapMode="none" truncate selectable={false}>
-                          {`no composition captured`}
+                      {/* Composition and Response only render when there is a
+                          figure to show: a call whose usage has not landed (the
+                          shape states) carries no token values, so a wall of
+                          placeholder columns would convey nothing. Until the
+                          first response lands, the figure line above is the
+                          whole story. */}
+                      <Show when={d.state !== "shape"}>
+                        {/* A breathing line between the usage and the legend. */}
+                        <box height={1} flexShrink={0} />
+                        {/* Composition: the dot-leader legend, one row per window
+                            category; the system row grows the source breakdown
+                            beneath it, the messages row the part-type breakdown
+                            (tree connectors, a `more` row for a hidden tail).
+                            Non-primary calls carry no composition at all. */}
+                        <text fg={theme.text.base} wrapMode="none" truncate selectable={false}>
+                          {`Composition:`}
+                          <span style={{ fg: theme.text.faint }}>{` (tokens)`}</span>
                         </text>
-                      ) : (
-                        <For each={d.legend}>
-                          {(row, i) => (
-                            <>
-                              <text wrapMode="none" truncate selectable={false}>
-                                <span style={{ fg: row.fg }}>{row.glyph}</span>
-                                <span style={{ fg: theme.text.muted }}>{` ${row.name}`}</span>
-                                <span style={{ fg: theme.text.faint }}>{row.leader}</span>
-                                <span style={{ fg: theme.text.base }}>{` ${row.value.padStart(6)}`}</span>
-                                {row.pct !== null && (
-                                  <span style={{ fg: theme.text.muted }}>{` ${row.pct}`}</span>
-                                )}
-                              </text>
-                              {/* The legend's first two rows (system, messages)
-                                  are the only slices with breakdowns; the rest
-                                  are leaves. */}
-                              <For
-                                each={i() === 0 ? d.subs.system : i() === 1 ? d.subs.messages : []}
-                              >
-                                {(sub) => (
-                                  <text wrapMode="none" truncate selectable={false}>
-                                    <span style={{ fg: theme.text.faint }}>{sub.tree}</span>
-                                    <span style={{ fg: theme.text.muted }}>{sub.name}</span>
-                                    <span style={{ fg: theme.text.faint }}>{sub.leader}</span>
-                                    <span style={{ fg: theme.text.base }}>{` ${sub.value.padStart(6)}`}</span>
-                                    {sub.pct !== null && (
-                                      <span style={{ fg: theme.text.muted }}>{` ${sub.pct}`}</span>
-                                    )}
-                                  </text>
-                                )}
-                              </For>
-                            </>
-                          )}
-                        </For>
-                      )}
-                      {/* A breathing line before the response figures. */}
-                      <box height={1} flexShrink={0} />
-                      <text fg={theme.text.base} wrapMode="none" truncate selectable={false}>
-                        {`Response:`}
-                      </text>
-                      {d.response !== null && (
-                        <text wrapMode="none" truncate selectable={false}>
-                          {d.response.map((span) => (
-                            <span style={{ fg: spanFg(span), bold: span.bold === true }}>{span.text}</span>
-                          ))}
-                        </text>
-                      )}
-                      {d.footer !== null && (
-                        <>
-                          <box height={1} flexShrink={0} />
-                          <text fg={theme.text.faint} wrapMode="none" truncate selectable={false}>
-                            {d.footer}
+                        {d.legend.length === 0 ? (
+                          <text fg={theme.text.muted} wrapMode="none" truncate selectable={false}>
+                            {`no composition captured`}
                           </text>
-                        </>
-                      )}
+                        ) : (
+                          <For each={d.legend}>
+                            {(row, i) => (
+                              <>
+                                <text wrapMode="none" truncate selectable={false}>
+                                  <span style={{ fg: row.fg }}>{row.glyph}</span>
+                                  <span style={{ fg: theme.text.muted }}>{` ${row.name}`}</span>
+                                  <span style={{ fg: theme.text.faint }}>{row.leader}</span>
+                                  <span style={{ fg: theme.text.base }}>{` ${row.value}`}</span>
+                                  {row.pct !== null && (
+                                    <span style={{ fg: theme.text.muted }}>{` ${row.pct}`}</span>
+                                  )}
+                                </text>
+                                {/* The legend's first two rows (system, messages)
+                                    are the only slices with breakdowns; the rest
+                                    are leaves. */}
+                                <For
+                                  each={i() === 0 ? d.subs.system : i() === 1 ? d.subs.messages : []}
+                                >
+                                  {(sub) => (
+                                    <text wrapMode="none" truncate selectable={false}>
+                                      <span style={{ fg: theme.text.faint }}>{sub.tree}</span>
+                                      <span style={{ fg: theme.text.muted }}>{sub.name}</span>
+                                      <span style={{ fg: theme.text.faint }}>{sub.leader}</span>
+                                      <span style={{ fg: theme.text.base }}>{` ${sub.value}`}</span>
+                                      {sub.pct !== null && (
+                                        <span style={{ fg: theme.text.muted }}>{` ${sub.pct}`}</span>
+                                      )}
+                                    </text>
+                                  )}
+                                </For>
+                              </>
+                            )}
+                          </For>
+                        )}
+                        {/* A breathing line before the response figures. */}
+                        <box height={1} flexShrink={0} />
+                        <text fg={theme.text.base} wrapMode="none" truncate selectable={false}>
+                          {`Response:`}
+                          <span style={{ fg: theme.text.faint }}>{` (tokens)`}</span>
+                        </text>
+                        {d.response !== null && (
+                          <text wrapMode="none" truncate selectable={false}>
+                            {d.response.map((span) => (
+                              <span style={{ fg: spanFg(span), bold: span.bold === true }}>{span.text}</span>
+                            ))}
+                          </text>
+                        )}
+                      </Show>
                     </box>
                   )
                 }}
@@ -871,6 +890,13 @@ function Panel(props: { context: Context; panel: PanelInput }) {
                           )
                         return " "
                       })}
+                    </text>
+                    {/* The legend: a one-line key to the strip's two channels — the
+                        block scale (height = window fill) and the marker row (^
+                        selected, ~ compaction). Dim, so it reads as metadata about
+                        the strip, not as more data. */}
+                    <text fg={theme.text.faint} wrapMode="none" truncate flexShrink={0} minWidth={0} selectable={false}>
+                      {`▁–█ window fill · ^ selected · ~ compaction`}
                     </text>
                   </>
                 )
@@ -969,7 +995,7 @@ function Panel(props: { context: Context; panel: PanelInput }) {
       {/* Footer: key help. */}
       <box flexDirection="row" gap={1} height={1} flexShrink={0} minWidth={0}>
         <text fg={theme.text.faint} wrapMode="none" truncate flexGrow={1} minWidth={0} selectable={false}>
-          {`j/k select · q close · f ${docked() ? "fullscreen" : "dock"}`}
+          {`j/k or ←/→ select · q close · f ${docked() ? "fullscreen" : "dock"}`}
         </text>
       </box>
     </box>

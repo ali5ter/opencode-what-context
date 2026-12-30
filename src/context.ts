@@ -5,9 +5,9 @@
  * The presentation model of the panel's context box: the context window grid
  * (one filled glyph for every used category, the four-corner glyph for free
  * space, the squared-saltire glyph for the auto-compact reserve), its figure
- * line, the composition legend with the system breakdown, the response line,
- * and the unit footer. Pure over the record and the resolved theme, so the
- * layout is unit-testable without a terminal.
+ * line, and the composition legend with the system breakdown and the response
+ * line. Pure over the record and the resolved theme, so the layout is
+ * unit-testable without a terminal.
  *
  * The grid always depicts the context window in the happy and title states;
  * in the shape states (a request with no usage yet) it depicts the request's
@@ -60,6 +60,19 @@ export const GL_BUFFER = "⛝" // U+26DD, the auto-compact reserve
 
 /** The legend's name column width, shared by every legend row. */
 export const LEGEND_NAME_WIDTH = 12
+
+/**
+ * The width of the number inside the value column, right-aligned. The `≈` is a
+ * fixed first character, so only the number flexes: the digits are right-
+ * aligned within this width and the `≈` never shifts.
+ */
+export const VALUE_NUM_WIDTH = 6
+
+/**
+ * The placeholder for a value column with no number yet: dots filling the
+ * column, one char wider than the number so the `≈` column stays fixed.
+ */
+export const PLACEHOLDER = "·".repeat(VALUE_NUM_WIDTH + 1)
 
 /**
  * The foreground of an RGBA as its integer channels, for colour comparison.
@@ -273,8 +286,6 @@ export interface ContextDetail {
   readonly subs: DetailSubs
   /** The response line, or null when there is nothing to report. */
   readonly response: DetailSpan[] | null
-  /** The unit footer, or null in the shape states (whose figures are bytes). */
-  readonly footer: string | null
 }
 
 /**
@@ -486,8 +497,7 @@ export function shapeSharePct(rec: CallView, records: CallView[], window: number
 
 /**
  * Build the context box's content for one record: the window grid, its figure
- * line, the composition legend, the system breakdown, the response line, and
- * the unit footer.
+ * line, the composition legend, the system breakdown, and the response line.
  *
  * The grid always depicts the context window in the happy and title states.
  * In the shape states it depicts the request's rendered-byte shape scaled to
@@ -550,9 +560,9 @@ export function contextDetail(
 
   /** A legend row: colored glyph, padded name, dot leader, figure, dim share. */
   const legendRow = (glyph: string, fg: RGBA, name: string, tokens: number | null, whole: number | null): LegendRow => {
-    const value = tokens === null ? "·····" : formatTokens(tokens)
+    const value = tokens === null ? PLACEHOLDER : `≈${formatTokens(tokens).padStart(VALUE_NUM_WIDTH)}`
     const pctText = tokens === null || whole === null ? null : `${percent(tokens, whole)}%`.padStart(5)
-    const after = ` ${value.padStart(6)}${pctText !== null ? ` ${pctText}` : ""}`
+    const after = ` ${value.padStart(VALUE_NUM_WIDTH + 1)}${pctText !== null ? ` ${pctText}` : ""}`
     const fitted = fitName(name, LEGEND_NAME_WIDTH, 2, after.length, inner) // glyph + gap
     return {
       glyph,
@@ -566,9 +576,9 @@ export function contextDetail(
 
   /** A breakdown sub-row: tree connector, padded name, dot leader, figure, dim share. */
   const subRow = (tree: string, name: string, tokens: number | null, share: number | null): DetailSubRow => {
-    const value = tokens === null ? "·····" : formatTokens(tokens)
+    const value = tokens === null ? PLACEHOLDER : `≈${formatTokens(tokens).padStart(VALUE_NUM_WIDTH)}`
     const pctText = share === null ? null : `${Math.round(share * 100)}%`.padStart(5)
-    const after = ` ${value.padStart(6)}${pctText !== null ? ` ${pctText}` : ""}`
+    const after = ` ${value.padStart(VALUE_NUM_WIDTH + 1)}${pctText !== null ? ` ${pctText}` : ""}`
     const fitted = fitName(name, SUB_NAME_WIDTH, 2, after.length, inner) // tree connector
     return {
       tree,
@@ -647,8 +657,8 @@ export function contextDetail(
         ] as const
       ).map(([fg, name], i) => {
         const pct = slices[i] !== undefined ? `${Math.round(slices[i].share * 100)}%`.padStart(5) : null
-        const value = "·····"
-        const after = ` ${value.padStart(6)}${pct !== null ? ` ${pct}` : ""}`
+        const value = PLACEHOLDER
+        const after = ` ${value.padStart(VALUE_NUM_WIDTH + 1)}${pct !== null ? ` ${pct}` : ""}`
         const fitted = fitName(name, LEGEND_NAME_WIDTH, 2, after.length, inner)
         return {
           glyph: GL_FILLED,
@@ -667,7 +677,6 @@ export function contextDetail(
               { text: status.text, level: "status", severity: status.severity },
             ]
           : null,
-      footer: null,
     }
   }
 
@@ -722,7 +731,6 @@ export function contextDetail(
       legend: [],
       subs: { system: [], messages: [] },
       response,
-      footer: "all numbers in tokens",
     }
   }
 
@@ -805,7 +813,6 @@ export function contextDetail(
     legend,
     subs: { system: breakdownSubs("system"), messages: breakdownSubs("messages") },
     response,
-    footer: "all numbers in tokens",
   }
 }
 
