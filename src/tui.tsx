@@ -69,7 +69,7 @@ import {
 const NAME = "what-context"
 
 /** The plugin's version, shown in the panel header. Keep in sync with package.json. */
-const VERSION = "0.3.2"
+const VERSION = "0.4.0"
 
 /**
  * Load-time tripwire. The solid transform that makes this file reactive is
